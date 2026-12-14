@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    # Majors need a human: ecosystem support (Next vs TS 7, eslint-config-next
+    # vs ESLint 10) lags the release, so they arrive pre-broken.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']

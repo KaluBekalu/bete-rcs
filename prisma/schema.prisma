@@ -1,0 +1,182 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum ListingStatus {
+  ACTIVE
+  RENTED
+  EXPIRED
+  HIDDEN
+}
+
+enum PropertyType {
+  APARTMENT
+  CONDOMINIUM
+  HOUSE
+  STUDIO
+  ROOM
+  GROUND_PLUS
+}
+
+enum LocationPrecision {
+  EXACT
+  APPROXIMATE
+}
+
+enum ReportReason {
+  STALE
+  FAKE
+  SCAM
+  WRONG_INFO
+  OTHER
+}
+
+model User {
+  id               String        @id @default(cuid())
+  name             String
+  phone            String?       @unique
+  email            String?       @unique
+  passwordHash     String?
+  googleId         String?       @unique
+  telegramId       String?       @unique
+  telegramUsername String?
+  role             UserRole      @default(USER)
+  verifiedAt       DateTime?
+  bannedAt         DateTime?
+  createdAt        DateTime      @default(now())
+  listings         Listing[]
+  favorites        Favorite[]
+  savedSearches    SavedSearch[]
+  reports          Report[]
+}
+
+model Listing {
+  id                String            @id @default(cuid())
+  status            ListingStatus     @default(ACTIVE)
+  propertyType      PropertyType
+  description       String?
+  priceEtb          Int
+  advanceMonths     Int               @default(2)
+  bedrooms          Int
+  bathrooms         Int               @default(1)
+  areaSqm           Int?
+  furnished         Boolean           @default(false)
+  waterTank         Boolean           @default(false)
+  backupPower       Boolean           @default(false)
+  parking           Boolean           @default(false)
+  guard             Boolean           @default(false)
+  ownMeter          Boolean           @default(false)
+  city              String            @default("Addis Ababa")
+  subcity           String
+  neighborhood      String
+  lat               Float
+  lng               Float
+  locationPrecision LocationPrecision @default(APPROXIMATE)
+  contactPhone      String
+  telegramContact   String?
+  viewCount         Int               @default(0)
+  contactCount      Int               @default(0)
+  rentedAt          DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  expiresAt         DateTime
+  ownerId           String
+  owner             User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  images            ListingImage[]
+  favorites         Favorite[]
+  reports           Report[]
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([status, priceEtb])
+  @@index([status, subcity])
+  @@index([ownerId])
+}
+
+model ListingImage {
+  id        String  @id @default(cuid())
+  listingId String
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  url       String
+  thumbUrl  String?
+  width     Int?
+  height    Int?
+  order     Int     @default(0)
+  hash      String?
+
+  @@index([listingId, order])
+}
+
+model Favorite {
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listingId])
+}
+
+model SavedSearch {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  minPrice       Int?
+  maxPrice       Int?
+  bedrooms       Int?
+  subcity        String?
+  furnished      Boolean?
+  createdAt      DateTime  @default(now())
+  lastNotifiedAt DateTime?
+
+  @@index([userId])
+}
+
+model Report {
+  id           String       @id @default(cuid())
+  listingId    String
+  listing      Listing      @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  reporterId   String?
+  reporter     User?        @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+  // Salted hash of the reporter's IP: dedupes anonymous reports so one
+  // person can't hide a listing alone.
+  reporterHash String?
+  reason       ReportReason
+  note         String?
+  createdAt    DateTime     @default(now())
+
+  @@unique([listingId, reporterHash])
+  @@index([listingId])
+}
+
+// Daily market snapshot, one row per (day, subcity, bedrooms). The live feed
+// computes current medians on the fly; this table is what makes *trends*
+// possible ("Gerji 2BR up 8% this quarter") since past active-listing state
+// can't be reconstructed later. Buckets below the min sample are not written.
+model MarketStat {
+  id               String   @id @default(cuid())
+  capturedOn       DateTime @db.Date
+  subcity          String
+  bedrooms         Int
+  sampleCount      Int
+  medianEtb        Int
+  p25Etb           Int
+  p75Etb           Int
+  // Median days from posting to "rented", over listings marked rented in the
+  // trailing window; null when too few confirmed rentals.
+  medianDaysToRent Int?
+  rentedSample     Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  @@unique([capturedOn, subcity, bedrooms])
+  @@index([subcity, bedrooms, capturedOn(sort: Desc)])
+}

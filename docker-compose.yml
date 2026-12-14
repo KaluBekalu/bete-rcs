@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: bete-db
+    environment:
+      POSTGRES_USER: bete
+      POSTGRES_PASSWORD: bete
+      POSTGRES_DB: bete
+    ports:
+      - "5433:5432"
+    volumes:
+      - bete-pgdata:/var/lib/postgresql/data
+
+volumes:
+  bete-pgdata:

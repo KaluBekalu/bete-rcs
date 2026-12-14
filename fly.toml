@@ -1,0 +1,40 @@
+# fly.toml app configuration file generated for bete-et on 2026-07-11T06:49:48Z
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+
+app = 'bete-et'
+primary_region = 'jnb'
+
+[build]
+
+[deploy]
+  release_command = 'npx prisma migrate deploy'
+
+[env]
+  PORT = '3000'
+
+[[mounts]]
+  source = 'bete_uploads'
+  destination = '/app/public/uploads'
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  # Keep one machine warm: users skip ~10s cold starts, and deploys stop
+  # false-failing (the proxy used to autostop the machine mid-deploy while
+  # flyctl was still waiting on its health checks).
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = '15s'
+    interval = '30s'
+    method = 'GET'
+    timeout = '5s'
+    path = '/api/health'
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  memory = '512mb'

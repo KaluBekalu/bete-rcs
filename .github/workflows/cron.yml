@@ -1,0 +1,36 @@
+name: Scheduled jobs
+
+# Daily hits to the app's cron endpoints. They authenticate with CRON_SECRET
+# and are idempotent (market-stats upserts one row per bucket per day; the
+# reminders job only messages listings expiring within 3 days).
+on:
+  schedule:
+    - cron: '20 6 * * *' # 06:20 UTC ~= 09:20 Addis
+  workflow_dispatch:
+
+jobs:
+  market-stats:
+    name: Capture market stats
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Snapshot neighborhood medians
+        run: |
+          curl -fsS -X GET "$BASE/api/cron/market-stats" \
+            -H "authorization: Bearer $CRON_SECRET"
+        env:
+          BASE: https://bete-et.fly.dev
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+
+  expiry-reminders:
+    name: Send expiry reminders
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Notify owners of soon-expiring listings
+        run: |
+          curl -fsS -X GET "$BASE/api/cron/reminders" \
+            -H "authorization: Bearer $CRON_SECRET"
+        env:
+          BASE: https://bete-et.fly.dev
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}

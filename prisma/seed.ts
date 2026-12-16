@@ -137,19 +137,23 @@ const DESCRIPTIONS: Record<string, string[]> = {
   ],
 };
 
+// Demo phone numbers are built from a counter in a zero-filled range, so no
+// number in the seed can belong to a real person.
+const demoPhone = (n: number) => `+2519${String(n).padStart(8, '0')}`;
+
 const USERS = [
-  { name: 'Abebe Tadesse', phone: '+251911234501', telegramUsername: 'abebe_homes', verified: true, broker: true },
-  { name: 'Hana Girma', phone: '+251911234502', telegramUsername: 'hana_g', verified: true, broker: false },
-  { name: 'Mulugeta Bekele', phone: '+251911234503', telegramUsername: 'mulu_bet', verified: true, broker: true },
-  { name: 'Sara Tesfaye', phone: '+251911234504', telegramUsername: null, verified: false, broker: false },
-  { name: 'Dawit Alemu', phone: '+251911234505', telegramUsername: 'dawit_rentals', verified: true, broker: true },
-  { name: 'Meron Haile', phone: '+251911234506', telegramUsername: 'meronh', verified: true, broker: false },
-  { name: 'Yohannes Kebede', phone: '+251911234507', telegramUsername: null, verified: false, broker: false },
-  { name: 'Selam Assefa', phone: '+251911234508', telegramUsername: 'selam_addis', verified: true, broker: false },
-  { name: 'Biniam Getachew', phone: '+251911234509', telegramUsername: 'binig', verified: false, broker: true },
-  { name: 'Rahel Mengistu', phone: '+251911234510', telegramUsername: 'rahel_m', verified: true, broker: false },
-  { name: 'Kaleb Worku', phone: '+251911234511', telegramUsername: null, verified: false, broker: false },
-  { name: 'Tigist Demissie', phone: '+251911234512', telegramUsername: 'tigist_homes', verified: true, broker: true },
+  { name: 'Abebe Tadesse', phone: demoPhone(1), telegramUsername: 'abebe_homes', verified: true, broker: true },
+  { name: 'Hana Girma', phone: demoPhone(2), telegramUsername: 'hana_g', verified: true, broker: false },
+  { name: 'Mulugeta Bekele', phone: demoPhone(3), telegramUsername: 'mulu_bet', verified: true, broker: true },
+  { name: 'Sara Tesfaye', phone: demoPhone(4), telegramUsername: null, verified: false, broker: false },
+  { name: 'Dawit Alemu', phone: demoPhone(5), telegramUsername: 'dawit_rentals', verified: true, broker: true },
+  { name: 'Meron Haile', phone: demoPhone(6), telegramUsername: 'meronh', verified: true, broker: false },
+  { name: 'Yohannes Kebede', phone: demoPhone(7), telegramUsername: null, verified: false, broker: false },
+  { name: 'Selam Assefa', phone: demoPhone(8), telegramUsername: 'selam_addis', verified: true, broker: false },
+  { name: 'Biniam Getachew', phone: demoPhone(9), telegramUsername: 'binig', verified: false, broker: true },
+  { name: 'Rahel Mengistu', phone: demoPhone(10), telegramUsername: 'rahel_m', verified: true, broker: false },
+  { name: 'Kaleb Worku', phone: demoPhone(11), telegramUsername: null, verified: false, broker: false },
+  { name: 'Tigist Demissie', phone: demoPhone(12), telegramUsername: 'tigist_homes', verified: true, broker: true },
 ];
 
 const DAY = 24 * 60 * 60 * 1000;

@@ -9,14 +9,18 @@ export const ADMIN = {
   password: process.env.SEED_ADMIN_PASSWORD,
 };
 
+// Test phone numbers are built from a counter in a zero-filled range, so none
+// can belong to a real person.
+const testPhone = (n: number) => `09${String(n).padStart(8, '0')}`;
+
 // One phone per flow: dev login upserts by phone, so reused numbers keep the
 // database tidy across runs while flows stay isolated from each other.
 export const USERS = {
-  plainRenter: { name: 'E2E Renter', phone: '0911000501' },
-  explicitRenter: { name: 'E2E Renter', phone: '0911000502' },
-  profileRenter: { name: 'E2E Renter', phone: '0911000503' },
-  landlord: { name: 'E2E Landlord', phone: '0911000601' },
-  favoriter: { name: 'E2E Renter', phone: '0911000602' },
+  plainRenter: { name: 'E2E Renter', phone: testPhone(501) },
+  explicitRenter: { name: 'E2E Renter', phone: testPhone(502) },
+  profileRenter: { name: 'E2E Renter', phone: testPhone(503) },
+  landlord: { name: 'E2E Landlord', phone: testPhone(601) },
+  favoriter: { name: 'E2E Renter', phone: testPhone(602) },
 };
 
 export const PATHS = {

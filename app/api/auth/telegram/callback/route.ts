@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
-import { verifyTelegramAuth, type TelegramAuthData } from '@/lib/auth/telegram';
+import { parseTelegramAuth, verifyTelegramAuth } from '@/lib/auth/telegram';
 import { createSession } from '@/lib/auth/session';
 import { postLoginPath } from '@/lib/auth/postLogin';
 import { env } from '@/lib/env';
@@ -17,14 +17,17 @@ export async function GET(req: NextRequest) {
   if (!token) return fail();
 
   const sp = req.nextUrl.searchParams;
-  const data = Object.fromEntries(
-    ['id', 'first_name', 'last_name', 'username', 'photo_url', 'auth_date', 'hash']
-      .map((k) => [k, sp.get(k) ?? undefined])
-      .filter(([, v]) => v !== undefined)
-  ) as unknown as TelegramAuthData;
+  const data = parseTelegramAuth({
+    id: sp.get('id') ?? undefined,
+    first_name: sp.get('first_name') ?? undefined,
+    last_name: sp.get('last_name') ?? undefined,
+    username: sp.get('username') ?? undefined,
+    photo_url: sp.get('photo_url') ?? undefined,
+    auth_date: sp.get('auth_date') ?? undefined,
+    hash: sp.get('hash') ?? undefined,
+  });
   const next = sp.get('next') ?? '/';
-  if (!data.id || !data.hash || !data.auth_date) return fail();
-  if (!verifyTelegramAuth(data, token)) return fail();
+  if (!data || !verifyTelegramAuth(data, token)) return fail();
 
   const name = [data.first_name, data.last_name].filter(Boolean).join(' ') || 'Telegram user';
   const user = await prisma.user.upsert({

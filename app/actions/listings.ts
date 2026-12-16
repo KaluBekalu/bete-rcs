@@ -106,14 +106,25 @@ export async function createListing(input: CreateListingInput) {
       include: { user: { select: { telegramId: true } } },
     });
     const base = env.PUBLIC_URL ?? 'http://localhost:3000';
-    for (const m of matches) {
-      if (!m.user.telegramId) continue;
-      await notifier.send(
-        m.user.telegramId,
-        `🏠 New home matches your saved search: ETB ${listing.priceEtb.toLocaleString()}/mo in ${listing.neighborhood}. ${base}/listing/${listing.id}`
-      );
-      await prisma.savedSearch.update({
-        where: { id: m.id },
+    const targets = matches.filter((m) => m.user.telegramId);
+    // Fan out independently: one failed Telegram send must not abort the rest
+    // (the old sequential await did exactly that). allSettled lets every
+    // notification attempt run; the matching saved searches are then stamped
+    // in a single query.
+    const results = await Promise.allSettled(
+      targets.map((m) =>
+        notifier.send(
+          m.user.telegramId!,
+          `🏠 New home matches your saved search: ETB ${listing.priceEtb.toLocaleString()}/mo in ${listing.neighborhood}. ${base}/listing/${listing.id}`
+        )
+      )
+    );
+    const notifiedIds = targets
+      .filter((_, i) => results[i]?.status === 'fulfilled')
+      .map((m) => m.id);
+    if (notifiedIds.length > 0) {
+      await prisma.savedSearch.updateMany({
+        where: { id: { in: notifiedIds } },
         data: { lastNotifiedAt: new Date() },
       });
     }

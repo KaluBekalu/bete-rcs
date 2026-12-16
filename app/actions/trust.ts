@@ -28,9 +28,12 @@ export async function reportListing(input: { listingId: string; reason: string }
   if (!listing) return { error: 'invalid' as const };
 
   // One report per person per listing: logged-in users dedupe on their id,
-  // anonymous reporters on a salted IP hash (unique index enforces it).
+  // anonymous reporters on a salted IP hash (unique index enforces it). The
+  // salt is dedicated (falls back to SESSION_SECRET only when unset) so
+  // rotating the session secret doesn't wipe dedup history.
+  const dedupSalt = env.REPORT_DEDUP_SALT ?? env.SESSION_SECRET;
   const reporterHash = createHash('sha256')
-    .update(`${env.SESSION_SECRET}:${user?.id ?? ip}:${parsed.data.listingId}`)
+    .update(`${dedupSalt}:${user?.id ?? ip}:${parsed.data.listingId}`)
     .digest('hex')
     .slice(0, 32);
 

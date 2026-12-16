@@ -26,6 +26,10 @@ const schema = z
     GOOGLE_CLIENT_ID: blankAsUndefined(z.string().min(10)),
     GOOGLE_CLIENT_SECRET: blankAsUndefined(z.string().min(10)),
     RATE_LIMIT_DISABLED: blankAsUndefined(z.enum(['0', '1'])),
+    // Dedicated salt for anonymous report dedup hashes. Kept separate from
+    // SESSION_SECRET so rotating the session secret (which invalidates
+    // sessions) doesn't also orphan the report dedup history.
+    REPORT_DEDUP_SALT: blankAsUndefined(z.string().min(16, 'must be at least 16 characters')),
     // Product analytics (PostHog), dormant until set. Both are NEXT_PUBLIC_
     // (inlined at build) since PostHog runs in the browser.
     NEXT_PUBLIC_POSTHOG_KEY: blankAsUndefined(z.string().min(10)),
